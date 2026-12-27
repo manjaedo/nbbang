@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>술자리 N빵 정산기 — 한눈에 보는 정산 &amp; 검증 테이블</title>
+  <meta name="description" content="이름별 지불 내역, 사비 차감, 엔빵 비율, 최소 송금 안내, 3중 합산 검증과 DB 없는 암호화 공유 링크까지 한 번에 해결하는 술자리 N빵 정산기입니다." />
+  <meta property="og:title" content="술자리 N빵 정산기" />
+  <meta property="og:description" content="사비 차감 · 엔빵 비율 · 최소 송금 · 암호화 링크 공유" />
+  <meta property="og:type" content="website" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232563EB'/%3E%3Cpath d='M20 22h18v22a4 4 0 0 1-4 4H24a4 4 0 0 1-4-4V22z' fill='none' stroke='white' stroke-width='3.5' stroke-linejoin='round'/%3E%3Cpath d='M38 26h5a4 4 0 0 1 4 4v6a4 4 0 0 1-4 4h-5' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round'/%3E%3Cpath d='M20 22c0-4 3-6 6-5 2-3 7-3 9 0 3-1 5 1 5 5' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cline x1='26' y1='28' x2='26' y2='41' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3Cline x1='32' y1='28' x2='32' y2='41' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- 상단 고정 헤더 -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 11h1a3 3 0 0 1 0 6h-1" />
+            <path d="M9 12v6" />
+            <path d="M13 12v6" />
+            <path d="M14 7.5c-1 0-1.44.5-3 .5s-2-.5-3-.5-1.72.5-2.5.5a2.5 2.5 0 0 1 0-5c.78 0 1.57.5 2.5.5S9.44 2 11 2s2 1.5 3 1.5 1.72-.5 2.5-.5a2.5 2.5 0 0 1 0 5c-.78 0-1.5-.5-2.5-.5Z" />
+            <path d="M5 8v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>술자리 N빵 정산기</h1>
+          <p>이름별 지불 · 사비 차감 · 엔빵 정산</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="btnSample" class="btn-ghost">예시</button>
+        <button type="button" id="btnReset" class="btn-ghost btn-danger-text">초기화</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 공유 링크로 열렸을 때 알림 배너 -->
+    <div id="sharedBanner" class="shared-banner hidden" role="status">
+      <div class="shared-banner-text">
+        <span id="sharedBannerIcon" aria-hidden="true">🔗</span>
+        <span id="sharedBannerMsg">공유된 정산 내역을 불러왔습니다. 수정 후 새 링크로 다시 공유할 수 있어요.</span>
+      </div>
+      <button type="button" id="btnCloseBanner" class="btn-icon-sm" aria-label="배너 닫기">×</button>
+    </div>
+
+    <!-- 히어로 요약 카드 -->
+    <section class="hero-card" aria-label="정산 요약">
+      <p id="heroTitle" class="hero-label">금요일 한잔 모임 총 지출</p>
+      <div id="heroTotal" class="hero-amount">0원</div>
+      <p id="heroPersonalNote" class="hero-subnote hidden"></p>
+
+      <div class="hero-status-row">
+        <span id="heroVerifyBadge" class="verify-pill is-ok">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="10" cy="10" r="8" />
+            <path d="M6.8 10.2 9 12.4l4.4-4.6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span id="heroVerifyText">합산 검증 일치</span>
+        </span>
+      </div>
+
+      <p id="heroMeta" class="hero-meta">인원 0명 · 총 비율 0 · 최소 송금 0회</p>
+
+      <div class="hero-cta-stack">
+        <button type="button" id="btnHeroKakao" class="btn-kakao">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 3C6.48 3 2 6.58 2 11c0 2.83 1.84 5.31 4.62 6.73l-1.18 4.31c-.1.36.3.65.62.45l5.12-3.4c.27.02.54.04.82.04 5.52 0 10-3.58 10-8.13C22 6.58 17.52 3 12 3z" />
+          </svg>
+          카톡 정산문 복사
+        </button>
+
+        <div class="hero-share-grid">
+          <button type="button" id="btnShareLink" class="btn-hero-secondary">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+            </svg>
+            공유 링크 복사
+          </button>
+          <button type="button" id="btnEncryptShare" class="btn-hero-secondary btn-hero-lock">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+            </svg>
+            암호 링크 공유
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 섹션 1: 입력 부분 -->
+    <section class="panel" id="inputSection" aria-labelledby="inputSectionTitle">
+      <div class="panel-header">
+        <div class="panel-title-wrap">
+          <span class="step-badge step-blue">1</span>
+          <h2 id="inputSectionTitle">입력 부분</h2>
+        </div>
+        <span id="saveIndicator" class="save-status">자동 저장됨</span>
+      </div>
+
+      <!-- 모임 정보 -->
+      <div class="meta-card">
+        <div class="field-group">
+          <label for="meetingTitle">모임 이름</label>
+          <input type="text" id="meetingTitle" class="input" placeholder="예: 금요일 한잔 모임" maxlength="40" />
+        </div>
+        <div class="field-group">
+          <label for="meetingDate">날짜</label>
+          <input type="date" id="meetingDate" class="input" />
+        </div>
+      </div>
+
+      <!-- 참가자 추가 -->
+      <div class="sub-header">
+        <h3>이름별 엔빵기준 &amp; 지불 내역 <span id="memberCountLabel" class="count-pill">(0명)</span></h3>
+      </div>
+
+      <form id="addPersonForm" class="add-person-row" autocomplete="off">
+        <input type="text" id="newPersonName" class="input" placeholder="이름 입력 (예: 태호, 지민)" maxlength="20" />
+        <button type="submit" id="btnAddPerson" class="btn-primary">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+            <circle cx="8.5" cy="7" r="4" />
+            <line x1="20" y1="8" x2="20" y2="14" />
+            <line x1="23" y1="11" x2="17" y2="11" />
+          </svg>
+          <span>이름 추가</span>
+        </button>
+      </form>
+
+      <!-- 참가자 카드 리스트 -->
+      <div id="peopleList" class="people-list"></div>
+    </section>
+
+    <!-- 섹션 2: 결과 테이블 & 합산 검증 -->
+    <section class="panel" id="resultSection" aria-labelledby="resultSectionTitle">
+      <div class="panel-header panel-header-col">
+        <div class="panel-title-wrap">
+          <span class="step-badge step-green">2</span>
+          <h2 id="resultSectionTitle">결과 테이블 (한눈에 정산 &amp; 합산 검증)</h2>
+        </div>
+        <p class="panel-desc">지불 내용 · 사비 차감 · 엔빵비율 · 이체 안내 · 합산 검증을 한 표에 정리했습니다.</p>
+      </div>
+
+      <!-- 정산 단위 & 반올림 -->
+      <div class="rounding-bar">
+        <div class="select-wrap">
+          <label for="roundingUnit">정산 단위</label>
+          <select id="roundingUnit" class="select">
+            <option value="1">1원 그대로</option>
+            <option value="10">10원 단위</option>
+            <option value="100">100원 단위</option>
+            <option value="1000">1,000원 단위</option>
+          </select>
+        </div>
+        <div class="select-wrap">
+          <label for="roundingMode">처리 방식</label>
+          <select id="roundingMode" class="select">
+            <option value="round">반올림</option>
+            <option value="ceil">올림</option>
+            <option value="floor">버림</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 결과 테이블 -->
+      <div class="table-scroll" role="region" aria-label="정산 결과 테이블" tabindex="0">
+        <table class="result-table">
+          <thead>
+            <tr>
+              <th class="sticky-col">이름</th>
+              <th>지불 명목</th>
+              <th class="num">정산 지불액</th>
+              <th class="num">엔빵 비율</th>
+              <th class="num">부담금</th>
+              <th class="num">정산 차액</th>
+            </tr>
+          </thead>
+          <tbody id="resultTableBody"></tbody>
+          <tfoot id="resultTableFoot"></tfoot>
+        </table>
+      </div>
+      <p class="table-scroll-hint">← 표를 좌우로 밀어 전체 항목을 확인할 수 있어요 →</p>
+
+      <!-- 최소 이체 안내 -->
+      <div class="transfers-card">
+        <div class="transfers-header">
+          <h3>💸 최소 이체 안내</h3>
+          <span id="transferCountBadge" class="mini-badge">0건</span>
+        </div>
+        <div id="transfersList" class="transfers-list"></div>
+      </div>
+
+      <!-- 3중 합산 검증 -->
+      <div class="verify-stack" id="verifyStack" aria-label="합산 검증 결과"></div>
+
+      <!-- 카톡 공유용 미리보기 -->
+      <div class="kakao-preview-box">
+        <div class="kakao-preview-header">
+          <div class="kakao-preview-title">
+            <span class="kakao-icon-badge" aria-hidden="true">💬</span>
+            <h3>카톡 공유용 미리보기</h3>
+          </div>
+          <button type="button" id="btnCopyText" class="btn-outline-sm">텍스트 복사</button>
+        </div>
+        <label class="include-link-toggle">
+          <input type="checkbox" id="chkIncludeLink" checked />
+          <span>정산문 하단에 공유 링크 포함 (친구도 바로 확인·수정)</span>
+        </label>
+        <pre id="kakaoPreview" class="kakao-preview-text"></pre>
+      </div>
+    </section>
+
+    <footer class="app-footer">
+      <p>계좌번호 등 금융정보를 입력받지 않으며, 모든 계산과 암호화는 브라우저 안에서만 처리됩니다.</p>
+      <p>서버·DB 없이 URL 링크만으로 친구들과 안전하게 정산 내역을 공유할 수 있습니다.</p>
+    </footer>
+  </main>
+
+  <!-- 하단 고정 바 -->
+  <div class="bottom-bar" role="region" aria-label="빠른 실행">
+    <div class="bottom-bar-inner">
+      <div class="bottom-total">
+        <span class="bottom-total-label">총 지출</span>
+        <strong id="bottomTotalAmount">0원</strong>
+      </div>
+      <div class="bottom-actions">
+        <button type="button" id="btnScrollTable" class="btn-secondary-bar">테이블 보기</button>
+        <button type="button" id="btnBottomKakao" class="btn-primary-bar">카톡 복사</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 암호 링크 생성 모달 -->
+  <div id="encryptModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="encryptModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="encryptModalTitle">🔒 암호 링크 공유</h3>
+        <button type="button" class="btn-icon-sm" data-close-modal="encryptModal" aria-label="닫기">×</button>
+      </div>
+      <p class="modal-desc">
+        친구들과 약속한 암호를 설정하면 데이터가 브라우저에서 <strong>AES-256으로 암호화</strong>되어 링크에 담깁니다. DB 없이 안전하게 공유하세요.
+      </p>
+      <form id="encryptForm" autocomplete="off">
+        <div class="field-group">
+          <label for="sharePassword">공유 암호 입력</label>
+          <input type="password" id="sharePassword" class="input" placeholder="예: 1234 또는 우리모임" required minlength="1" maxlength="40" />
+        </div>
+        <label class="show-pw-row">
+          <input type="checkbox" id="chkShowEncryptPw" />
+          <span>암호 표시</span>
+        </label>
+        <div id="encryptError" class="form-error hidden"></div>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" data-close-modal="encryptModal">취소</button>
+          <button type="submit" class="btn-primary">암호화 링크 복사</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 암호 링크 해제 모달 -->
+  <div id="decryptModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="decryptModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="decryptModalTitle">🔓 암호로 잠긴 정산 내역</h3>
+      </div>
+      <p class="modal-desc">
+        친구가 보낸 암호화 정산 링크입니다. 공유받은 암호를 입력하면 내역이 열립니다.
+      </p>
+      <form id="decryptForm" autocomplete="off">
+        <div class="field-group">
+          <label for="unlockPassword">공유 암호</label>
+          <input type="password" id="unlockPassword" class="input" placeholder="암호를 입력하세요" required />
+        </div>
+        <label class="show-pw-row">
+          <input type="checkbox" id="chkShowDecryptPw" />
+          <span>암호 표시</span>
+        </label>
+        <div id="decryptError" class="form-error hidden"></div>
+        <div class="modal-actions">
+          <button type="button" id="btnCancelDecrypt" class="btn-secondary">새로 계산하기</button>
+          <button type="submit" class="btn-primary">잠금 해제</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 토스트 알림 -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
